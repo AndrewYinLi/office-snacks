@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9eb">
+  <meta name="description" content="Rate the office snacks. Pick a bag from the shelf, sort it into a tier, and share your list.">
+  <title>SnackRank · Office Snack Shelf</title>
+  <link rel="icon" href="assets/snack.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="export.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.8"/><path d="M2 20a7 5.5 0 0 1 14 0M16 4.5a3.8 3.8 0 0 1 0 7M18 14q4 1 4 5.5"/></symbol>
+    <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M4 21v-1a8 6 0 0 1 16 0v1Z"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.2"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 9a8.5 8.5 0 1 1 .2 7"/></symbol>
+    <symbol id="share" viewBox="0 0 24 24"><path d="M12 14V2m-5 5 5-5 5 5M5 10H3v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9h-2"/></symbol>
+    <symbol id="add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v9a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 15V3M7 10l5 5 5-5M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap header-content">
+      <div class="brand">
+        <img src="assets/snack.svg" width="56" height="56" alt="">
+        <div>
+          <div class="wordmark">Snack<span>Rank</span></div>
+          <small>created with personal codex plan</small>
+        </div>
+      </div>
+      <nav aria-label="Personal settings">
+        <button type="button" id="community" aria-label="Office lists"><svg class="icon"><use href="#group"/></svg><span>Office lists</span></button>
+        <button type="button" id="how" aria-label="How it works"><svg class="icon"><use href="#help"/></svg><span>How it works</span></button>
+        <button type="button" id="name" class="btn yellow"><svg class="icon"><use href="#user"/></svg><span>Set name</span></button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="pantry" aria-labelledby="shelf-title">
+      <div class="section-head">
+        <h1 id="shelf-title">Snack Shelf<svg class="rays" viewBox="0 0 44 44" fill="currentColor" aria-hidden="true"><path d="M3 18 6 3q2-4 6-1 2 1 0 5l-6 12q-2 3-3-1ZM15 23 30 7q5-3 7 1t-2 6L18 26q-5 3-3-3Zm7 10 17-4q6-1 5 5 0 3-5 3l-17-1q-4-1 0-3Z"/></svg></h1>
+        <p id="instruction">Drag a snack to a tier or click it to rate.</p>
+      </div>
+      <div class="cabinet" id="shelf">
+        <div class="beam crown" aria-hidden="true"></div>
+        <div class="shelves"></div>
+        <div class="foot left"></div><div class="foot right"></div>
+      </div>
+    </section>
+    <section class="ranking" aria-labelledby="tier-title">
+      <div class="section-head">
+        <div class="heading-row">
+          <h2 id="tier-title">My Tier List</h2>
+          <div class="actions">
+            <button id="reset-list" class="btn circle" title="Reset tier list" aria-label="Reset tier list"><svg class="icon"><use href="#reset"/></svg></button>
+            <button id="share-list" class="btn coral"><svg class="icon"><use href="#share"/></svg>Share</button>
+          </div>
+        </div>
+        <div class="progress"><div class="track"><div id="fill"></div></div><span id="count" aria-live="polite"></span></div>
+      </div>
+      <div id="board"></div>
+    </section>
+  </main>
+  <div id="tooltip" role="tooltip" hidden></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <dialog id="modal" aria-labelledby="title">
+    <button class="close circle btn" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
+    <div id="body"></div>
+  </dialog>
+  <noscript>Turn on JavaScript to rate the snacks.</noscript>
+</body>
+</html>
