@@ -6,7 +6,7 @@ const el = (tag, cls, text) => {
   if (text) node.textContent = text;
   return node;
 };
-const icon = name => '<svg class="icon" aria-hidden="true"><use href="#'+name+'"/></svg>';
+const icon = name => '<svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#'+name+'"/></svg>';
 const colors = {S:'#ff8682', A:'#ffb276', B:'#ffe074', C:'#9cdda7', D:'#90cbf8', F:'#c6adef', N:'#e3ded5'};
 const tiers = Object.keys(colors);
 const tierName = tier => tier === 'N' ? 'Haven’t tried' : tier+' tier';
@@ -58,10 +58,16 @@ function photo(item) {
 function tip(item, node) {
   if (drag || modal.open) return;
   const box = node.getBoundingClientRect(), t = $('#tooltip');
-  t.hidden = false;
+  if (!t.hidden && t.dataset.item === item.id) return;
+  t.dataset.item = item.id;
   t.replaceChildren(el('strong','',item.brand), item.flavor);
+  t.hidden = false;
   const x = Math.min(innerWidth - t.offsetWidth - 8, Math.max(8,box.left + (box.width-t.offsetWidth)/2));
-  const y = box.top > t.offsetHeight+15 ? box.top-t.offsetHeight-8 : box.bottom+8;
+  // Keep the label clear of the navigation, including keyboard focus on row one.
+  const minY = Math.max(8, $('header').getBoundingClientRect().bottom + 8);
+  const above = box.top - t.offsetHeight - 8;
+  const y = above >= minY ? above : Math.max(minY, box.bottom + 8);
+  if (y + t.offsetHeight > innerHeight) return hideTip();
   t.style.left = x+'px';
   t.style.top = y+'px';
 }
@@ -71,7 +77,10 @@ function snack(item, tier) {
   node.setAttribute('aria-label',itemName(item)+(tier?', '+tierName(tier):''));
   node.dataset.id = item.id;
   node.append(photo(item));
-  node.onpointerenter = e => {if(e.pointerType === 'mouse') tip(item,node);};
+  // Enter can fire as the shelf appears beneath an idle cursor.
+  node.onpointermove = e => {
+    if (e.pointerType === 'mouse' && !e.buttons && (e.movementX || e.movementY)) tip(item,node);
+  };
   node.onfocus = () => {if(node.matches(':focus-visible')) tip(item,node);};
   node.onblur = node.onpointerleave = hideTip;
   node.onpointerdown = e => beginDrag(e,item,node);
@@ -105,6 +114,7 @@ function drawBoard(board,ranks,readOnly=false) {
   }
 }
 function render() {
+  hideTip();
   const name = fullName(data);
   $('#name span').textContent = name || 'Set name';
   $('#name').setAttribute('aria-label', name?'Edit name, '+name:'Set name');
@@ -132,8 +142,6 @@ function render() {
   drawBoard($('#board'),data.ranks);
   $('#fill').style.width = sorted()/snacks.length*100+'%';
   $('#count').textContent = summary(sorted());
-  $('#instruction').textContent = sorted()===snacks.length ? 'All sorted! Share your list or select a snack to move it.' :
-    matchMedia('(pointer: coarse), (max-width: 900px)').matches ? 'Tap a snack to choose its tier.' : 'Drag a snack to a tier or click it to rate.';
 }
 function rate(item,tier,focus=false) {
   const old = data.ranks[item.id];
@@ -191,7 +199,7 @@ window.addEventListener('pointermove',move);
 window.addEventListener('pointerup',e=>endDrag(e));
 window.addEventListener('pointercancel',e=>endDrag(e,true));
 window.addEventListener('blur',()=>endDrag(null,true));
-window.addEventListener('scroll',hideTip);
+for(const event of ['scroll','resize','blur','pagehide']) window.addEventListener(event,hideTip);
 window.addEventListener('keydown',e=>{if(e.key==='Escape')endDrag(null,true);});
 
 function show(title,wide=false) {
@@ -246,17 +254,6 @@ function pick(tier) {
   }
   body.append(list);
 }
-$('#how').onclick=()=>{
-  show('How it works');
-  const list=el('ol','help');
-  for (const text of [
-    'Pick a snack from the shelf or use the plus sign in a tier.',
-    'S is your favorite. A through D go from great to disappointing, and F is your least favorite. Use “Haven’t tried” for the ones you still need to taste.',
-    'Select any ranked snack to change its tier or put it back on the shelf.',
-    'Your draft stays in this browser. Share publishes a copy that anyone with the site link can see under Office lists.'
-  ])list.append(el('li','',text));
-  body.append(list,button('Got it','btn yellow',closeModal));
-};
 $('#reset-list').onclick=()=>{
   if(!sorted())return say('The shelf is already full.');
   show('Reset your list?');
@@ -365,7 +362,7 @@ async function publish(btn) {
 }
 function unpublish() {
   show('Remove your public list?');
-  body.append(el('p','','Your link will stop working and the list will leave Office lists. Your draft stays on this device.'));
+  body.append(el('p','','Your link will stop working and the list will leave Coworkers’ lists. Your draft stays on this device.'));
   const row=el('div','button-row');
   row.append(button('Cancel','btn',()=>share()),action('Remove list','btn coral',null,async btn=>{
     await api('/'+data.publicId,{method:'DELETE',headers:{'X-Edit-Key':data.editKey}});
@@ -384,7 +381,7 @@ function share(done=false) {
       button('Back to shelf','btn yellow',closeModal));
   } else {
     body.append(el('p','byline',[fullName(data),summary(sorted())].filter(Boolean).join(' · ')));
-    body.append(el('p','',current?'Anyone with the site address can view your name and ratings in Office lists.':
+    body.append(el('p','',current?'Anyone with the site address can view your name and ratings in Coworkers’ lists.':
       'Publishing makes your first name, last name and ratings visible to anyone with the site address.'));
     body.append(el('p','small','Use this browser to update or remove your list. Clearing site data removes your editing access.'));
     if(!fullName(data))body.append(button('Set name to publish','btn coral',()=>nameForm(true),'user'));
@@ -403,7 +400,7 @@ function share(done=false) {
 $('#share-list').onclick=()=>share();
 
 async function gallery() {
-  const label=show('Office lists',true);
+  const label=show('Coworkers’ lists',true);
   const list=el('div','gallery');
   const more=button('Load more','btn',nextPage);
   const state=el('p','','Loading lists…');
@@ -449,13 +446,13 @@ async function viewList(id,cached) {
     const board=el('div','mini-board');
     drawBoard(board,entry.ranks,true);
     const row=el('div','button-row');
-    row.append(button('Office lists','btn',gallery,'group'),copyButton(entry.id),download(entry));
+    row.append(button('Coworkers’ lists','btn',gallery,'group'),copyButton(entry.id),download(entry));
     body.append(el('p','',summary(Object.keys(entry.ranks).length)),board,row,button('Back to my shelf','text-btn',closeModal));
   }catch(err){
     if(label.isConnected){
       label.textContent='Can’t open this list';
       errorNote(err);
-      body.append(button('Browse office lists','btn yellow',gallery));
+      body.append(button('Browse coworkers’ lists','btn yellow',gallery));
     }
   }
 }

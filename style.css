@@ -5,7 +5,7 @@
   --ink:#302018;--muted:#69574a;--paper:#fff9ec;--white:#fffef9;
   --red:#f25442;--yellow:#ffda5e;--line:2px solid var(--ink);
   --display:Lilita,"Arial Rounded MT Bold",sans-serif;
-  --area:clamp(460px,min(65svh,45vw),666px);
+  --shelf-height:clamp(530px,min(74svh,50vw),720px);
   color:var(--ink);font:16px/1.4 "DM Sans",sans-serif;
 }
 *{box-sizing:border-box}
@@ -16,7 +16,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2259
 button:disabled{cursor:default;opacity:.6}
 img,svg{display:block;user-select:none}
 .icon{width:1.3em;height:1.3em;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.symbols{width:0;height:0;position:absolute}
+.symbols{position:absolute;overflow:hidden;pointer-events:none}
 .wrap{width:min(91%,1336px);margin:0 auto}
 header{background:var(--white);border-bottom:var(--line)}
 .header-content,.brand,nav,.heading-row,.actions,.progress,.fields,.choices,.button-row{display:flex;align-items:center}
@@ -39,12 +39,10 @@ nav>button:not(.btn):hover,.text-btn:hover{color:#b82d21}
 .btn.circle{width:42px;min-height:42px;padding:0;border-radius:50%}
 #name span{max-width:160px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 main{display:grid;grid-template-columns:minmax(0,1.89fr) minmax(330px,1fr);gap:clamp(25px,3.6vw,55px);padding:clamp(22px,3.4vh,48px) 0 58px}
-.section-head{display:flex;flex-direction:column;justify-content:space-between;height:87px;margin-bottom:24px}
+.ranking{--head-height:87px;--gap:24px;--area:calc(var(--shelf-height) - var(--head-height) - var(--gap))}
+.section-head{display:flex;flex-direction:column;justify-content:space-between;height:var(--head-height);margin-bottom:var(--gap)}
 h1,h2,p,h3{margin:0}
 h1,h2,h3,.letter,.choice{font-family:var(--display);font-weight:400;line-height:1.07}
-
-.pantry .section-head{justify-content:flex-end}
-#instruction{font-size:1.0625rem;color:var(--muted)}
 h2{font-size:clamp(2rem,2.9vw,2.6rem);letter-spacing:-1px}
 .heading-row{min-height:54px;gap:10px}
 .actions{gap:12px;padding-right:3px}
@@ -55,7 +53,7 @@ h2{font-size:clamp(2rem,2.9vw,2.6rem);letter-spacing:-1px}
 /* Painted cabinet. Each shelf uses its own perspective so it can wrap on phones. */
 .cabinet{
   --rail:clamp(15px,1.5vw,22px);--lip:clamp(21px,1.85vw,28px);--cap:calc(var(--lip) + 2px);
-  position:relative;display:flex;flex-direction:column;height:var(--area);isolation:isolate;
+  position:relative;display:flex;flex-direction:column;height:var(--shelf-height);isolation:isolate;
   margin:0 7px;filter:drop-shadow(2px 5px 0 #552a1629)
 }
 .shelves{display:grid;grid-template-rows:repeat(3,1fr);flex:1;min-height:0;position:relative}
@@ -103,7 +101,7 @@ h2{font-size:clamp(2rem,2.9vw,2.6rem);letter-spacing:-1px}
   text-align:center;border-radius:12px;max-width:min(260px,94vw);padding:9px 16px;pointer-events:none;font-size:.9rem}
 #tooltip strong{display:block;color:#ffe088}
 #status{bottom:36px;left:50%;transform:translateX(-50%);font-weight:700;max-width:92vw}
-#status:empty{display:none}
+#tooltip[hidden],#tooltip:empty,#status:empty{display:none}
 #board,.mini-board{overflow:hidden;min-height:var(--area);border:2.5px solid var(--ink);border-radius:17px;
   background:var(--white);display:grid;grid-template-rows:repeat(7,minmax(calc((var(--area) - 5px) / 7),auto));box-shadow:3px 4px 0 var(--ink)}
 .tier{position:relative;display:flex;min-height:0;isolation:isolate}
@@ -136,9 +134,6 @@ dialog.wide{width:min(730px,94vw)}
 #body .byline{color:var(--ink);font-weight:bold}
 .small{font-size:.88rem;color:var(--muted)}
 .text-btn{font-size:.9rem;min-height:38px;text-decoration:underline;text-underline-offset:4px}
-.help{margin:0;padding:0 0 0 24px;text-align:left}
-.help li{padding:4px 0 9px 6px}
-.help li::marker{font-weight:bold;color:#d23a25}
 .hero{height:151px;display:grid;place-items:center}
 .hero img{height:150px;filter:drop-shadow(1px 5px 3px #57300538)}
 .hero.bar{height:115px}
@@ -178,7 +173,7 @@ form,.gallery,.pick-grid{width:100%}
   .actions{gap:9px}
   .actions .btn:not(.circle){padding:0 14px}
   .heading-row h2{font-size:1.95rem}
-  .section-head{height:80px}
+  .ranking{--head-height:80px}
 }
 @media(max-width:900px){
   .wrap{width:min(92%,760px)}
@@ -200,7 +195,6 @@ form,.gallery,.pick-grid{width:100%}
   nav{gap:8px}
   nav>button{min-width:38px}
   nav>button .icon{width:23px;height:23px}
-  #how{display:none}
   #name{padding:0 11px;min-height:38px;gap:4px}
   #name span{font-size:.83rem;max-width:84px}
   #name .icon{width:17px;height:17px}
@@ -209,8 +203,7 @@ form,.gallery,.pick-grid{width:100%}
   .brand img{width:40px;height:40px}
   .wordmark{font-size:clamp(1.125rem,5vw,1.62rem);letter-spacing:-.5px}
 
-  #instruction{font-size:1rem}
-  #community{flex-direction:column;gap:2px;font-size:.7rem}
+  #community{flex-direction:column;gap:2px;font-size:.75rem;line-height:1.1}
   .cabinet{--rail:12px;--lip:17px}
   .beam{box-shadow:inset 0 2px #ffcc83,inset 0 -2px #b86130}
   .beam:before,.beam:after{width:4px;height:4px}
@@ -241,6 +234,7 @@ form,.gallery,.pick-grid{width:100%}
   .button-row .btn{padding:0 12px}
 }
 @media(max-width:450px){
+ #community span{max-width:68px}
  .brand small{max-width:clamp(140px,calc(92vw - 219px),200px);text-wrap:balance}
  #name span{max-width:58px}
  #name{padding:0 8px}
@@ -254,7 +248,7 @@ form,.gallery,.pick-grid{width:100%}
  .heading-row h2{font-size:1.7rem}
  #body h2{font-size:1.7rem}
 }
-@media(max-width:363px){
+@media(max-width:380px){
  #name span{display:none}
  #name{width:38px;padding:0}
 }

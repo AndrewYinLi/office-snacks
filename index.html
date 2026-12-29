@@ -13,10 +13,9 @@
   <script defer src="app.js"></script>
 </head>
 <body>
-  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <svg class="symbols" width="0" height="0" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.8"/><path d="M2 20a7 5.5 0 0 1 14 0M16 4.5a3.8 3.8 0 0 1 0 7M18 14q4 1 4 5.5"/></symbol>
     <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M4 21v-1a8 6 0 0 1 16 0v1Z"/></symbol>
-    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.2"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 9a8.5 8.5 0 1 1 .2 7"/></symbol>
     <symbol id="share" viewBox="0 0 24 24"><path d="M12 14V2m-5 5 5-5 5 5M5 10H3v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9h-2"/></symbol>
     <symbol id="add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -34,18 +33,14 @@
           <small>disclaimer: created with personal codex plan</small>
         </div>
       </div>
-      <nav aria-label="Personal settings">
-        <button type="button" id="community" aria-label="Office lists"><svg class="icon"><use href="#group"/></svg><span>Office lists</span></button>
-        <button type="button" id="how" aria-label="How it works"><svg class="icon"><use href="#help"/></svg><span>How it works</span></button>
-        <button type="button" id="name" class="btn yellow"><svg class="icon"><use href="#user"/></svg><span>Set name</span></button>
+      <nav aria-label="Lists and profile">
+        <button type="button" id="community" aria-label="Coworkers’ lists"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#group"/></svg><span>Coworkers’ lists</span></button>
+        <button type="button" id="name" class="btn yellow"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#user"/></svg><span>Set name</span></button>
       </nav>
     </div>
   </header>
   <main class="wrap">
-    <section class="pantry" aria-label="Office snacks" aria-describedby="instruction">
-      <div class="section-head">
-        <p id="instruction">Drag a snack to a tier or click it to rate.</p>
-      </div>
+    <section class="pantry" aria-label="Office snacks">
       <div class="cabinet" id="shelf">
         <div class="beam crown" aria-hidden="true"></div>
         <div class="shelves"></div>
@@ -57,8 +52,8 @@
         <div class="heading-row">
           <h2 id="tier-title">My Tier List</h2>
           <div class="actions">
-            <button id="reset-list" class="btn circle" title="Reset tier list" aria-label="Reset tier list"><svg class="icon"><use href="#reset"/></svg></button>
-            <button id="share-list" class="btn coral"><svg class="icon"><use href="#share"/></svg>Share</button>
+            <button id="reset-list" class="btn circle" title="Reset tier list" aria-label="Reset tier list"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#reset"/></svg></button>
+            <button id="share-list" class="btn coral"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#share"/></svg>Share</button>
           </div>
         </div>
         <div class="progress"><div class="track"><div id="fill"></div></div><span id="count" aria-live="polite"></span></div>
@@ -69,7 +64,7 @@
   <div id="tooltip" role="tooltip" hidden></div>
   <div id="status" role="status" aria-live="polite"></div>
   <dialog id="modal" aria-labelledby="title">
-    <button class="close circle btn" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button>
+    <button class="close circle btn" aria-label="Close"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#close"/></svg></button>
     <div id="body"></div>
   </dialog>
   <noscript>Turn on JavaScript to rate the snacks.</noscript>
