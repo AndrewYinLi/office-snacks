@@ -35,6 +35,10 @@ function load() {
     if (result && typeof result.first === 'string' && typeof result.last === 'string') {
       data = {...result, ranks: Object.fromEntries(Object.entries(result.ranks)
         .filter(([id,tier]) => product(id) && tiers.includes(tier)))};
+      if (data.auto === undefined) {
+        const {first,last,ranks,published,publicId,editKey}=data;
+        data.auto=Boolean(publicId && editKey && published===JSON.stringify({first,last,ranks}));
+      }
     }
   } catch { say('Draft storage is unavailable in this browser.'); }
 }
@@ -142,16 +146,18 @@ function render() {
   drawBoard($('#board'),data.ranks);
   $('#fill').style.width = sorted()/snacks.length*100+'%';
   $('#count').textContent = summary(sorted());
+  syncStatus();
 }
 function rate(item,tier,focus=false) {
   const old = data.ranks[item.id];
   if (old === tier) return;
   delete data.ranks[item.id];
   if(tier) data.ranks[item.id]=tier;
-  save();
+  publisher.change();
   render();
   if(focus) document.querySelector('[data-id="'+item.id+'"]')?.focus({preventScroll:true});
-  if(sorted()===snacks.length && !old) say('All 29 sorted! Your tier list is ready.');
+  if(!data.auto && sorted()===1 && !old) say('Set your name to publish your ratings.');
+  else if(sorted()===snacks.length && !old) say('All 29 sorted! Your tier list is ready.');
   else if(matchMedia('(max-width: 900px)').matches) say(item.brand+' · '+(tier?tierName(tier):'Back on the shelf'));
 }
 function beginDrag(e,item,node) {
@@ -257,56 +263,50 @@ function pick(tier) {
 $('#reset-list').onclick=()=>{
   if(!sorted())return say('The shelf is already full.');
   show('Reset your list?');
-  body.append(el('p','','Put all snacks back on the shelf. Your name and any published list will stay as they are.'));
+  const detail = data.auto ? ' This also removes your public ratings. Your next rating will be public.' : '';
+  body.append(el('p','','Put all snacks back on the shelf and keep your name.' + detail));
   const row=el('div','button-row');
   row.append(button('Cancel','btn',closeModal),button('Reset list','btn coral',()=>{
-    data.ranks={};save();render();closeModal();say('All snacks are back on the shelf.');
+    data.ranks={};
+    publisher.change();
+    render();
+    closeModal();
   }));
   body.append(row);
 };
 
-function nameForm(shareAfter=false) {
-  show(shareAfter?'Name your list':'Your name');
-  body.append(el('p','',shareAfter?'Choose the name that will appear with your list. You can review it before publishing.':'Your name stays in this browser until you publish a list.'));
-  const form=el('form');
-  const fields=el('div','fields');
-  for(const field of ['first','last']){
-    const label=el('label','',field==='first'?'First name':'Last name');
-    const input=el('input');
-    Object.assign(input,{name:field, required:true, maxLength:35, autocomplete:field==='first'?'given-name':'family-name',value:data[field]});
-    input.pattern='.*\\S.*';
-    label.append(input);
-    fields.append(label);
+function syncStatus(failure=publisher.error) {
+  const status=$('#sync');
+  status.replaceChildren();
+  if(failure){
+    const retry=button('Retry','retry',()=>publisher.flush());
+    retry.title=failure;
+    retry.setAttribute('aria-label',failure+' Retry');
+    status.append(retry);
+  }else if(data.pending) status.textContent=data.removing?'Removing…':'Updating…';
+  else if(data.auto && data.published) status.append(el('span','live','Public'));
+  else if(data.auto) status.textContent='Auto-publish on';
+  else if(sorted()) status.textContent='Private';
+  const detail=body.querySelector('.sync-detail');
+  if(detail){
+    detail.replaceChildren();
+    if(failure)detail.append(failure,' ',button('Retry','retry',()=>publisher.flush()));
+    else if(data.pending)detail.append('Updating…');
   }
-  const submit=button(shareAfter?'Continue':'Save name','btn yellow');
-  submit.type='submit';
-  form.append(fields,submit);
-  form.onsubmit=e=>{
-    e.preventDefault();
-    const val=new FormData(form);
-    data.first=val.get('first').trim();
-    data.last=val.get('last').trim();
-    save();
-    render();
-    if(shareAfter)share();
-    else closeModal();
-  };
-  body.append(form);
-  if(fullName(data) && !shareAfter){
-    body.append(button('Clear name','text-btn',()=>{
-      data.first='';data.last='';save();render();closeModal();
-      if(data.published)say('Your published name stays until you update or remove the list.');
-    }));
-  }
-  form.querySelector('input').focus();
+  const link=body.querySelector('.my-link');
+  if(link)link.replaceChildren(...(data.published && !data.removing ? [copyButton(data.publicId)] : []));
 }
-$('#name').onclick=()=>nameForm();
+const publisher=createPublisher({
+  read:()=>data, write:save, request:api, notify:syncStatus,
+  exclusive: work=>navigator.locks ? navigator.locks.request(key, work) : work()
+});
 const shareUrl = id => location.origin+location.pathname+'#list/'+id;
 async function api(path='', opts) {
-  const response=await fetch('/api/lists'+path,opts);
-  if(!response.headers.get('content-type')?.includes('application/json')) throw new Error('Sharing is unavailable right now. Your draft is unchanged.');
+  const url=path==='/votes'?'/api/votes':'/api/lists'+path;
+  const response=await fetch(url,opts);
+  if(!response.headers.get('content-type')?.includes('application/json')) throw new Error('Lists are temporarily unavailable.');
   const result=await response.json();
-  if(!response.ok) throw new Error(result.error || 'Could not load this list.');
+  if(!response.ok) throw Object.assign(new Error(result.error || 'Could not load this list.'),{status:response.status});
   return result;
 }
 function errorNote(err) {
@@ -347,65 +347,84 @@ function copyButton(id) {
     }
   });
 }
-function draft() {return {first:data.first,last:data.last,ranks:data.ranks};}
-async function publish(btn) {
-  if(!data.publicId){
-    data.publicId=crypto.randomUUID();
-    data.editKey=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
-  }
-  if(!save())throw new Error('Allow site storage to keep your edit key before publishing.');
-  const payload=JSON.stringify(draft());
-  await api('/'+data.publicId,{method:'PUT',headers:{'Content-Type':'application/json','X-Edit-Key':data.editKey},body:payload});
-  data.published=payload;
-  save();
-  if(btn.isConnected)share(true);
-}
-function unpublish() {
+function clearName() {
+  const clear=()=>{
+    data.first='';
+    data.last='';
+    data.auto=false;
+    if(data.publicId)data.removing=true;
+    publisher.change();
+    render();
+    closeModal();
+  };
+  if(!data.publicId)return clear();
   show('Remove your public list?');
-  body.append(el('p','','Your link will stop working and the list will leave Coworkers’ lists. Your draft stays on this device.'));
+  body.append(el('p','','This clears your name, stops automatic publishing and disables your link. Your ratings stay on this device.'));
   const row=el('div','button-row');
-  row.append(button('Cancel','btn',()=>share()),action('Remove list','btn coral',null,async btn=>{
-    await api('/'+data.publicId,{method:'DELETE',headers:{'X-Edit-Key':data.editKey}});
-    delete data.publicId;delete data.editKey;delete data.published;
-    save();
-    if(btn.isConnected){closeModal();say('Public list removed.');}
-  }));
+  row.append(button('Cancel','btn',()=>gallery(true)),button('Remove list','btn coral',clear));
   body.append(row);
 }
-function share(done=false) {
-  const current=JSON.stringify(draft())===data.published;
-  if(sorted() && !fullName(data) && !data.published)return nameForm(true);
-  show(done?'List published!':current?'Your public list':'Share your list');
-  if(!sorted()){
-    body.append(el('p','','Pick at least one snack from the shelf before you share your list.'),
-      button('Back to shelf','btn yellow',closeModal));
-  } else {
-    body.append(el('p','byline',[fullName(data),summary(sorted())].filter(Boolean).join(' · ')));
-    body.append(el('p','',current?'Anyone with the site address can view your name and ratings in Coworkers’ lists.':
-      'Publishing makes your first name, last name and ratings visible to anyone with the site address.'));
-    body.append(el('p','small','Use this browser to update or remove your list. Clearing site data removes your editing access.'));
-    if(!fullName(data))body.append(button('Set name to publish','btn coral',()=>nameForm(true),'user'));
-    else if(!current)body.append(action(data.published?'Publish changes':'Publish list','btn coral','share',publish));
-  }
-  if(data.published){
-    const row=el('div','button-row');
-    row.append(copyButton(data.publicId),button('View public list','btn',()=>viewList(data.publicId)));
-    body.append(row);
-  }
-  const extra=el('div','button-row');
-  if(sorted())extra.append(download(data));
-  if(data.published)extra.append(button('Remove public list','text-btn',unpublish));
-  body.append(extra);
-}
-$('#share-list').onclick=()=>share();
 
-async function gallery() {
+function profile(panel, editing, focus) {
+  panel.replaceChildren();
+  const actions=el('div','profile-actions');
+  const link=el('div','my-link');
+  const feedback=el('div','sync-detail');
+  feedback.setAttribute('role','status');
+  if(editing || !data.auto){
+    const form=el('form','profile-form');
+    for(const field of ['first','last']){
+      const label=el('label','',field==='first'?'First name':'Last name');
+      const input=el('input');
+      Object.assign(input,{name:field, required:true, maxLength:35, autocomplete:field==='first'?'given-name':'family-name',value:data[field]});
+      input.pattern='.*\\S.*';
+      label.append(input);
+      form.append(label);
+    }
+    const submit=button('Save name','btn yellow');
+    submit.type='submit';
+    form.append(submit);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const val=new FormData(form);
+      data.first=val.get('first').trim();
+      data.last=val.get('last').trim();
+      data.auto=true;
+      delete data.removing;
+      publisher.change();
+      render();
+      if(focus && !publisher.error)closeModal();
+      else profile(panel,false,false);
+    };
+    const notice=el('p','small','Save your name to publish ratings automatically. Anyone with the site link can see your name and ratings.');
+    notice.id='notice';
+    form.setAttribute('aria-describedby','notice');
+    panel.append(form,notice);
+    if(fullName(data)||data.published)actions.append(button(data.publicId?'Remove public list':'Clear name','text-btn',clearName));
+    if(focus)form.querySelector('input').focus({preventScroll:true});
+  } else {
+    const summaryRow=el('div','profile-head');
+    const who=el('div','person-name');
+    who.append(el('strong','',fullName(data)),el('span','small','My list · '+summary(sorted())));
+    summaryRow.append(who,button('Edit name','text-btn',()=>profile(panel,true,true)),link);
+    panel.append(summaryRow);
+  }
+  if(!link.parentNode)actions.prepend(link);
+  if(sorted())actions.append(download(data));
+  panel.append(feedback,actions);
+  syncStatus();
+}
+
+async function gallery(editing=false) {
   const label=show('Coworkers’ lists',true);
+  const mine=el('section','mine');
+  mine.setAttribute('aria-label','My list');
   const list=el('div','gallery');
   const more=button('Load more','btn',nextPage);
-  const state=el('p','','Loading lists…');
+  const state=el('p','small','Loading lists…');
   let cursor='';
-  body.append(list,state);
+  body.append(mine,list,state);
+  profile(mine,editing,editing);
   async function nextPage() {
     more.remove();
     state.textContent='Loading lists…';
@@ -413,6 +432,7 @@ async function gallery() {
       const result=await api(cursor?'?cursor='+encodeURIComponent(cursor):'');
       if(!label.isConnected)return;
       for(const entry of result.lists){
+        if(entry.id===data.publicId)continue;
         const row=button('','person',()=>viewList(entry.id,entry));
         const sort=Object.keys(entry.ranks).sort((a,b)=>tiers.indexOf(entry.ranks[a])-tiers.indexOf(entry.ranks[b]));
         const text=el('span','person-name');
@@ -422,20 +442,46 @@ async function gallery() {
         list.append(row);
       }
       cursor=result.next;
-      state.textContent='';
+      state.textContent=list.children.length || cursor?'':'No other lists yet.';
       if(cursor)body.append(more);
-      if(!list.children.length){
-        list.append(el('img','empty-logo'));
-        list.firstChild.src='assets/snack.svg';
-        list.firstChild.alt='';
-        state.textContent='No shared lists yet. Publish yours to start the office ranking.';
-        body.append(button(sorted()?'Share my list':'Pick a snack','btn yellow',()=>sorted()?share():closeModal()));
-      }
     }catch(err){
       if(label.isConnected){state.textContent=err.message;more.textContent='Try again';body.append(more);}
     }
   }
   await nextPage();
+}
+
+async function averages() {
+  const label=show('Office averages',true);
+  const legend=el('div','legend');
+  for (const [score,tier] of scoreTiers.entries()) {
+    const chip=el('span','',tier+' = '+score);
+    chip.style.backgroundColor=colors[tier];
+    legend.prepend(chip);
+  }
+  const state=el('p','small','Loading ratings…');
+  body.append(legend,el('p','small','Grades round to the nearest tier, with ties rounded up. “Haven’t tried” and missing ratings don’t count.'),state);
+  try {
+    if(data.pending)await publisher.flush();
+    const {votes}=await api('/votes');
+    if(!label.isConnected)return;
+    const list=el('ol','score-list');
+    for(const {item,mean,count,grade} of officeScores(snacks,votes)){
+      const row=el('li','score');
+      const title=el('div','person-name');
+      title.append(el('strong','',item.brand),el('span','small',item.flavor));
+      const stats=el('div','stats');
+      if(count)stats.append(el('strong','',mean.toFixed(2)+' / 5'),el('span','small',count+(count===1?' rating':' ratings')));
+      else stats.append(el('span','small','Unrated'));
+      const badge=el('span','grade',grade||'–');
+      badge.style.backgroundColor=colors[grade||'N'];
+      row.append(photo(item),title,stats,badge);
+      list.append(row);
+    }
+    state.replaceWith(list);
+  } catch {
+    if(label.isConnected)state.replaceWith(el('p','error','Couldn’t load ratings.'),button('Retry','btn yellow',averages));
+  }
 }
 async function viewList(id,cached) {
   const label=show('Opening list…',true);
@@ -446,22 +492,27 @@ async function viewList(id,cached) {
     const board=el('div','mini-board');
     drawBoard(board,entry.ranks,true);
     const row=el('div','button-row');
-    row.append(button('Coworkers’ lists','btn',gallery,'group'),copyButton(entry.id),download(entry));
+    row.append(button('Coworkers’ lists','btn',()=>gallery(),'group'),copyButton(entry.id),download(entry));
     body.append(el('p','',summary(Object.keys(entry.ranks).length)),board,row,button('Back to my shelf','text-btn',closeModal));
   }catch(err){
     if(label.isConnected){
       label.textContent='Can’t open this list';
       errorNote(err);
-      body.append(button('Browse coworkers’ lists','btn yellow',gallery));
+      body.append(button('Browse coworkers’ lists','btn yellow',()=>gallery()));
     }
   }
 }
-$('#community').onclick=gallery;
+$('#name').onclick=()=>gallery(true);
+$('#community').onclick=()=>gallery();
+$('#averages').onclick=averages;
 function route() {
   if(location.hash.startsWith('#list/'))viewList(location.hash.slice(6));
 }
 window.addEventListener('hashchange',route);
-window.addEventListener('storage',e=>{if(e.key===key && !modal.open){load();render();}});
+window.addEventListener('storage',e=>{if(e.key===key && e.newValue){load();render();}});
+window.addEventListener('online',publisher.flush);
+window.addEventListener('pageshow',e=>{if(e.persisted){load();render();publisher.flush();}});
 load();
 render();
+publisher.flush();
 route();

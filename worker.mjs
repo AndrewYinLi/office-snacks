@@ -1,4 +1,4 @@
-// build.mjs prepends the snack catalog, API handler and static files.
+// build.mjs prepends the snack catalog, API handler, static files and script hashes.
 const validIds = snacks.map(s=>s.id);
 export default {
   async fetch(request, env) {
@@ -14,7 +14,7 @@ export default {
       'Cache-Control':path.startsWith('/assets/')?'public, max-age=86400':'no-cache',
       'X-Content-Type-Options':'nosniff',
       'Referrer-Policy':'no-referrer',
-      'Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'"
+      'Content-Security-Policy':`default-src 'self'; script-src ${scriptHashes}; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'`
     }});
   }
 };

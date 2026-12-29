@@ -56,6 +56,39 @@ test('publish, read publicly, update, delete and confirm removal', async t => {
   assert.deepEqual((await call('/api/lists')).data.lists, []);
 });
 
+test('vote counts reflect only current published rankings and omit personal details', async t => {
+  const { call } = fixture(t);
+  const snapshot = async () => (await call('/api/votes')).data;
+  assert.deepEqual(await snapshot(), { votes: {} });
+  const path = listPath();
+  await call(path, 'PUT', entry);
+  await call(listPath(), 'PUT', { ...entry, ranks: { 'snack-0': 'S', 'snack-2': 'N' } });
+  assert.deepEqual(await snapshot(), {
+    votes: { 'snack-0': { S: 2 }, 'snack-2': { C: 1, N: 1 } },
+  });
+  await call(path, 'PUT', { ...entry, ranks: { 'snack-1': 'A' } });
+  assert.deepEqual(await snapshot(), {
+    votes: { 'snack-0': { S: 1 }, 'snack-1': { A: 1 }, 'snack-2': { N: 1 } },
+  });
+  await call(path, 'DELETE');
+  assert.deepEqual(await snapshot(), {
+    votes: { 'snack-0': { S: 1 }, 'snack-2': { N: 1 } },
+  });
+});
+
+test('votes span all pages and are read-only', async t => {
+  const { call } = fixture(t);
+  await Promise.all(Array.from({ length: 41 }, () => call(listPath(), 'PUT', entry)));
+  for (const method of ['POST', 'PUT', 'DELETE']) {
+    const rejected = await call('/api/votes', method);
+    assert.equal(rejected.status, 405);
+    assert.equal(rejected.headers.get('Allow'), 'GET');
+  }
+  const { status, data } = await call('/api/votes');
+  assert.equal(status, 200);
+  assert.deepEqual(data, { votes: { 'snack-0': { S: 41 }, 'snack-2': { C: 41 } } });
+});
+
 test('Haven’t tried round-trips publicly and requires the owner key to change', async t => {
   const { call } = fixture(t);
   const path = listPath();

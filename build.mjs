@@ -15,20 +15,36 @@ let html = readFileSync('index.html','utf8').replace(
   () => '<style>' + readFileSync('style.css','utf8') + '</style>'
 );
 const assets = {};
-for (const file of ['app.js','export.js','catalog.js',
-  ...readdirSync('assets',{recursive:true}).map(name=>'assets/'+name.replaceAll('\\','/'))]) {
+// Preserve script order and each file's strict-mode directives. A failed
+// follow-up network request can no longer prevent the shelf from rendering.
+const scripts = [];
+const hashes = [];
+html = html.replace(/<script\s+defer\s+src=["']([\w.-]+\.js)["']\s*>\s*<\/script>/gi, (_, file) => {
+  const bytes = readFileSync(file);
+  // CSP hashes the parsed text, including whitespace, after newline conversion.
+  const source = bytes.toString('utf8').replace(/\r\n?/g,'\n')
+    .replace(/<(?=\/script\b|!--)/gi, '\\x3c');
+  scripts.push('<script>' + source + '</script>');
+  hashes.push("'sha256-" + createHash('sha256').update(source).digest('base64') + "'");
+
+  // Preserve direct and versioned URLs for older clients.
+  const asset = [types['.js'], bytes.toString('base64')];
+  const rev = createHash('sha256').update(bytes).digest('hex').slice(0,16);
+  assets['/'+file] = asset;
+  assets['/'+file.slice(0,-3)+'.'+rev+'.js'] = asset;
+  return '';
+});
+if (!scripts.length || /<script\b/i.test(html) || !html.includes('</body>')) {
+  throw new Error('Expected deferred local scripts and a closing body tag in index.html.');
+}
+html = html.replace('</body>', () => scripts.join('\n')+'\n</body>');
+for (const name of readdirSync('assets',{recursive:true})) {
+  const file = 'assets/'+name.replaceAll('\\','/');
   const mime = types[extname(file)];
   if (!mime) continue;
   const bytes = readFileSync(file);
   const asset = [mime, bytes.toString('base64')];
   assets['/'+file] = asset;
-  // Never reuse a previous script with markup from a newer release.
-  if (file.endsWith('.js')) {
-    const rev = createHash('sha256').update(bytes).digest('hex').slice(0,16);
-    const versioned = file.slice(0,-3)+'.'+rev+'.js';
-    assets['/'+versioned] = asset;
-    html = html.replace('src="'+file+'"','src="'+versioned+'"');
-  }
 }
 assets['/index.html'] = [types['.html'], Buffer.from(html).toString('base64')];
 const catalog = readFileSync('catalog.js','utf8');
@@ -36,7 +52,8 @@ const api = readFileSync('api.mjs','utf8').replace('export async function handle
 const worker = readFileSync('worker.mjs','utf8');
 rmSync('dist',{recursive:true,force:true});
 mkdirSync('dist/server',{recursive:true});
-writeFileSync('dist/server/index.js', [catalog,api,'const files = '+JSON.stringify(assets)+';',worker].join('\n'));
+const policy = 'const scriptHashes = '+JSON.stringify(hashes.join(' '))+';';
+writeFileSync('dist/server/index.js', [catalog,api,'const files = '+JSON.stringify(assets)+';',policy,worker].join('\n'));
 if(existsSync('.openai/hosting.json')) cpSync('.openai/hosting.json','dist/.openai/hosting.json');
 cpSync('drizzle','dist/drizzle',{recursive:true});
 console.log('Built Rank Office Snacks with '+Object.keys(assets).length+' local assets.');

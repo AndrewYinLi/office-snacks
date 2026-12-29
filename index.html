@@ -4,20 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff9eb">
-  <meta name="description" content="Rate the office snacks. Pick a bag from the shelf, sort it into a tier, and share your list.">
+  <meta name="description" content="Rate your office snacks and compare your tier list with your coworkers’ ratings and the office averages.">
   <title>Rank Office Snacks</title>
   <link rel="icon" href="assets/snack.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script defer src="catalog.js"></script>
   <script defer src="export.js"></script>
+  <script defer src="sync.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
   <svg class="symbols" width="0" height="0" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="group" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.8"/><path d="M2 20a7 5.5 0 0 1 14 0M16 4.5a3.8 3.8 0 0 1 0 7M18 14q4 1 4 5.5"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M3 21h18M5 17V9h3v8M10.5 17V3h3v14M16 17v-5h3v5"/></symbol>
     <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M4 21v-1a8 6 0 0 1 16 0v1Z"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M3.5 4v6h6M4 9a8.5 8.5 0 1 1 .2 7"/></symbol>
-    <symbol id="share" viewBox="0 0 24 24"><path d="M12 14V2m-5 5 5-5 5 5M5 10H3v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9h-2"/></symbol>
     <symbol id="add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M16 4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v9a2 2 0 0 0 2 2"/></symbol>
@@ -34,6 +35,7 @@
         </div>
       </div>
       <nav aria-label="Lists and profile">
+        <button type="button" id="averages"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#chart"/></svg>Office averages</button>
         <button type="button" id="community" aria-label="Coworkers’ lists"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#group"/></svg><span>Coworkers’ lists</span></button>
         <button type="button" id="name" class="btn yellow"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#user"/></svg><span>Set name</span></button>
       </nav>
@@ -52,8 +54,8 @@
         <div class="heading-row">
           <h2 id="tier-title">My Tier List</h2>
           <div class="actions">
+            <span id="sync" role="status"></span>
             <button id="reset-list" class="btn circle" title="Reset tier list" aria-label="Reset tier list"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#reset"/></svg></button>
-            <button id="share-list" class="btn coral"><svg class="icon" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><use href="#share"/></svg>Share</button>
           </div>
         </div>
         <div class="progress"><div class="track"><div id="fill"></div></div><span id="count" aria-live="polite"></span></div>

@@ -6,9 +6,13 @@ Rank 29 office snacks on a three-level virtual shelf. Drag a snack onto the boar
 
 ## Sharing
 
-Drafts stay in the current browser. Share lets you publish a snapshot with a first and last name, update it, copy its link, download a PNG or remove a published list. Everyone with the site address can browse the published names and ratings. Names are self-reported.
+Start rating privately or set your first and last name. Saving a name publishes your ratings as soon as you have at least one. Changes then publish automatically. Anyone with the site address can see published names and ratings. Names are self-reported. Private drafts from the previous version stay private until the name is saved again.
 
-Keep the browser data on the device you published from. It holds the private edit key. A public link alone cannot change a list, and clearing the browser data loses editing access. Resetting a draft leaves a published list intact.
+Open **Coworkers’ lists** to see other lists, edit your name, copy your link or download a PNG. Choose your name and **Remove public list** to stop publishing and keep a private draft. Resetting the board removes your public ratings and keeps your name, so future ratings will publish again. Keep the browser data on the device you published from. It holds the private edit key and pending changes. Clearing that data loses editing access.
+
+## Office averages
+
+The **Office averages** view ranks all snacks by mean score. S = 5, A = 4, B = 3, C = 2, D = 1 and F = 0. The letter beside each average is the nearest tier, with ties rounded up. Each published list contributes at most one score per snack. Haven’t tried and missing ratings are excluded. Unrated snacks appear last.
 
 ## Local development
 

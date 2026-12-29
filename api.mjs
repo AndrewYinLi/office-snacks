@@ -84,6 +84,20 @@ async function browse(db, cursor) {
   return reply({ lists, next });
 }
 
+async function tallyVotes(db) {
+  const { results } = await db.prepare(`
+    SELECT rank.key AS snack, rank.value AS tier, COUNT(*) AS total
+    FROM lists CROSS JOIN json_each(lists.ranks) AS rank
+    GROUP BY rank.key, rank.value
+  `).all();
+  const votes = Object.create(null);
+  for (const { snack, tier, total } of results) {
+    votes[snack] ??= Object.create(null);
+    votes[snack][tier] = total;
+  }
+  return reply({ votes });
+}
+
 async function save(request, db, id, editHash, validIds) {
   const body = await readBody(request);
   if (body instanceof Response) return body;
@@ -131,6 +145,10 @@ async function save(request, db, id, editHash, validIds) {
 async function route(request, db, validIds) {
   const url = new URL(request.url);
   const { method } = request;
+  if (url.pathname === '/api/votes') {
+    if (method !== 'GET') return error(405, 'Use GET to view votes.', { Allow: 'GET' });
+    return tallyVotes(db);
+  }
   if (url.pathname === '/api/lists') {
     if (method !== 'GET') return error(405, 'Use GET to browse lists.', { Allow: 'GET' });
     return browse(db, url.searchParams.get('cursor'));
