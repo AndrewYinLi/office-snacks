@@ -25,7 +25,7 @@ header{background:var(--white);border-bottom:var(--line)}
 .brand{gap:8px}
 .brand img{width:55px;height:55px}
 .brand small{display:block;letter-spacing:.01em;font-size:11px;margin-top:3px;color:#715e50}
-.wordmark{font:2.14rem/.98 var(--display);letter-spacing:-1.25px}
+.wordmark{font:2.05rem/.98 var(--display);letter-spacing:-.9px;white-space:nowrap}
 .wordmark span{color:#e64433}
 nav{gap:30px;font-size:.94rem}
 nav>button:not(.btn){min-height:44px}
@@ -190,7 +190,7 @@ form,.gallery,.pick-grid{width:100%}
   .heading-row h2{font-size:2.15rem}
   nav{gap:16px}
   .brand img{width:45px;height:45px}
-  .wordmark{font-size:1.9rem}
+  .wordmark{font-size:1.73rem}
   #name span{max-width:100px}
   .snack{touch-action:pan-y}
   .rack .snack{touch-action:pan-y}
@@ -207,7 +207,7 @@ form,.gallery,.pick-grid{width:100%}
   .brand{gap:3px;margin-left:-4px}
   .brand small{font-size:9px;letter-spacing:0}
   .brand img{width:40px;height:40px}
-  .wordmark{font-size:1.72rem}
+  .wordmark{font-size:clamp(1.125rem,5vw,1.62rem);letter-spacing:-.5px}
   h1{font-size:2.3rem}
   #instruction{font-size:1rem}
   #community{flex-direction:column;gap:2px;font-size:.7rem}
@@ -240,14 +240,22 @@ form,.gallery,.pick-grid{width:100%}
   .button-row{gap:10px}
   .button-row .btn{padding:0 12px}
 }
+@media(max-width:450px){
+ #name span{max-width:58px}
+ #name{padding:0 8px}
+}
 @media(max-width:385px){
  .brand small{font-size:8px}
- .wordmark{font-size:1.5rem}
+ .wordmark{font-size:1.125rem}
  #name span{max-width:52px}
  #name{padding:0 9px}
  nav{gap:5px}
  .heading-row h2{font-size:1.7rem}
  #body h2{font-size:1.7rem}
+}
+@media(max-width:363px){
+ #name span{display:none}
+ #name{width:38px;padding:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 

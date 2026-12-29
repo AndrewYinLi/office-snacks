@@ -17,4 +17,4 @@ createServer(async (req,res)=>{
     console.error(err.message);
     res.writeHead(500).end('Server error');
   }
-}).listen(port,flag('--host') || flag('--hostname') || '0.0.0.0',()=>console.log('SnackRank running at http://localhost:'+port));
+}).listen(port,flag('--host') || flag('--hostname') || '0.0.0.0',()=>console.log('Rank Office Snacks running at http://localhost:'+port));

@@ -1,6 +1,6 @@
-# SnackRank
+# Rank Office Snacks
 
-[Open the live shelf](https://snackrank-office-shelf.andrevvli.chatgpt.site)
+[Open the live shelf](https://rank-office-snacks.andrevvli.chatgpt.site)
 
 Rank 29 office snacks on a three-level virtual shelf. Drag a snack onto the board or select a package and choose S, A, B, C, D, F or Haven’t tried. Keyboard users can tab to a package and press Enter. Select a ranked snack to move it or return it to the shelf.
 

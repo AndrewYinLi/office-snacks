@@ -22,5 +22,5 @@ mkdirSync('dist/server',{recursive:true});
 writeFileSync('dist/server/index.js', [catalog,api,'const files = '+JSON.stringify(assets)+';',worker].join('\n'));
 if(existsSync('.openai/hosting.json')) cpSync('.openai/hosting.json','dist/.openai/hosting.json');
 cpSync('drizzle','dist/drizzle',{recursive:true});
-console.log('Built SnackRank with '+Object.keys(assets).length+' local assets.');
+console.log('Built Rank Office Snacks with '+Object.keys(assets).length+' local assets.');
 

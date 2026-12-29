@@ -21,7 +21,7 @@ async function downloadTierList({ name, ranks, items, colors }) {
   const [logo, photos] = await Promise.all([
     loadImage('assets/snack.svg'),
     Promise.all(sorted.map(item => loadImage(`assets/products/${item.id}.webp`))),
-    document.fonts.load('400 60px Lilita'),
+    document.fonts.load('400 54px Lilita'),
     document.fonts.load('400 18px "DM Sans"'),
     document.fonts.load('700 20px "DM Sans"')
   ]);
@@ -35,28 +35,34 @@ async function downloadTierList({ name, ranks, items, colors }) {
   ctx.fillRect(0, 0, width, canvas.height);
 
   ctx.drawImage(logo, margin - 4, 32, 94, 94);
-  ctx.font = '400 60px Lilita';
+  ctx.font = '400 54px Lilita';
+  const brandX = 148;
+  const snacksX = brandX + ctx.measureText('Rank Office ').width;
+  const titleWidth = width - margin - (snacksX + ctx.measureText('Snacks').width) - 48;
   ctx.fillStyle = ink;
-  ctx.fillText('Snack', 148, 89);
+  ctx.fillText('Rank Office', brandX, 85);
   ctx.fillStyle = red;
-  ctx.fillText('Rank', 148 + ctx.measureText('Snack').width, 89);
+  ctx.fillText('Snacks', snacksX, 85);
   ctx.fillStyle = '#785c48';
   ctx.font = '400 18px "DM Sans"';
-  ctx.fillText('created with personal codex plan', 150, 119);
+  ctx.fillText('created with personal codex plan', brandX + 2, 119);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = ink;
   const title = name || 'My Tier List';
   ctx.font = '400 52px Lilita, "DM Sans", sans-serif';
-  const titleSize = Math.max(26, Math.min(52, 52 * 650 / ctx.measureText(title).width));
+  const titleSize = Math.max(28, Math.min(52, 52 * titleWidth / ctx.measureText(title).width));
   ctx.font = `400 ${titleSize}px Lilita, "DM Sans", sans-serif`;
-  ctx.fillText(title, width - margin, 85, 650);
+  const titleLines = titleSize === 28 ? wrap(title, titleWidth) : [title];
+  titleLines.forEach((line, i) => {
+    ctx.fillText(line, width - margin, 85 - (titleLines.length - 1 - i) * 31, titleWidth);
+  });
   ctx.font = '700 21px "DM Sans"';
   const count = `${sorted.length} of ${items.length}`;
   const subtitle = name ? `Office snack tier list  ·  ${count} sorted` : `${count} office snacks sorted`;
   ctx.fillText(subtitle, width - margin, 119);
 
-  // Split long flavor names at the most balanced word boundary.
+  // Split long names at the most balanced word boundary.
   function wrap(text, maxWidth) {
     const measure = line => ctx.measureText(line).width;
     if (measure(text) <= maxWidth) return [text];
@@ -146,7 +152,7 @@ async function downloadTierList({ name, ranks, items, colors }) {
   if (!png) throw new Error('Could not create the tier list image.');
   const link = document.createElement('a');
   link.href = URL.createObjectURL(png);
-  link.download = 'SnackRank.png';
+  link.download = 'Rank-Office-Snacks.png';
   document.body.append(link);
   link.click();
   link.remove();
