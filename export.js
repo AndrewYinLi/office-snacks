@@ -45,7 +45,7 @@ async function downloadTierList({ name, ranks, items, colors }) {
   ctx.fillText('Snacks', snacksX, 85);
   ctx.fillStyle = '#785c48';
   ctx.font = '400 18px "DM Sans"';
-  ctx.fillText('created with personal codex plan', brandX + 2, 119);
+  ctx.fillText('disclaimer: created with personal codex plan', brandX + 2, 119);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = ink;

@@ -38,12 +38,12 @@ nav>button:not(.btn):hover,.text-btn:hover{color:#b82d21}
 .btn.coral{background:#e84031;color:white}
 .btn.circle{width:42px;min-height:42px;padding:0;border-radius:50%}
 #name span{max-width:160px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-main{display:grid;grid-template-columns:minmax(0,1.89fr) minmax(330px,1fr);gap:clamp(25px,3.6vw,55px);padding:clamp(32px,5.6vh,70px) 0 58px}
+main{display:grid;grid-template-columns:minmax(0,1.89fr) minmax(330px,1fr);gap:clamp(25px,3.6vw,55px);padding:clamp(22px,3.4vh,48px) 0 58px}
 .section-head{display:flex;flex-direction:column;justify-content:space-between;height:87px;margin-bottom:24px}
 h1,h2,p,h3{margin:0}
 h1,h2,h3,.letter,.choice{font-family:var(--display);font-weight:400;line-height:1.07}
-h1{position:relative;font-size:clamp(2.6rem,3.8vw,3.35rem);letter-spacing:-1.6px;width:max-content}
-.rays{color:var(--red);position:absolute;right:-.73em;top:-.05em;width:.65em}
+
+.pantry .section-head{justify-content:flex-end}
 #instruction{font-size:1.0625rem;color:var(--muted)}
 h2{font-size:clamp(2rem,2.9vw,2.6rem);letter-spacing:-1px}
 .heading-row{min-height:54px;gap:10px}
@@ -208,7 +208,7 @@ form,.gallery,.pick-grid{width:100%}
   .brand small{font-size:9px;letter-spacing:0}
   .brand img{width:40px;height:40px}
   .wordmark{font-size:clamp(1.125rem,5vw,1.62rem);letter-spacing:-.5px}
-  h1{font-size:2.3rem}
+
   #instruction{font-size:1rem}
   #community{flex-direction:column;gap:2px;font-size:.7rem}
   .cabinet{--rail:12px;--lip:17px}
@@ -241,6 +241,7 @@ form,.gallery,.pick-grid{width:100%}
   .button-row .btn{padding:0 12px}
 }
 @media(max-width:450px){
+ .brand small{max-width:clamp(140px,calc(92vw - 219px),200px);text-wrap:balance}
  #name span{max-width:58px}
  #name{padding:0 8px}
 }
